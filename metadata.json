@@ -1,0 +1,6 @@
+{
+  "name": "DigiTap Desktop",
+  "description": "Desktop smart home control center for Havells DigiTap connected fans, ACs, lighting, smart plugs, automation rules, and energy insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
