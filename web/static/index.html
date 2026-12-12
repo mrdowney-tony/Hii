@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#D91B24"/>
+  <title>Havells DigiTap Web</title>
+  <link rel="manifest" href="/static/manifest.json"/>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+</head>
+<body>
+
+  <!-- LOGIN & ACCOUNT LINK SCREEN -->
+  <section id="loginView" class="login-page hidden">
+    <div class="login-grid">
+      <div class="card brand-panel">
+        <span class="brand-pill">HAVELLS &bull; DIGITAP WEB</span>
+        <h1>Control Your Havells Smart Lights Anywhere</h1>
+        <p>
+          Sign in with your email address just like the DigiTap Android app, then link your Havells smart lights via:
+        </p>
+        <p>
+          <strong>1. DigiTap QR Account Link</strong> (User Code)<br/>
+          <strong>2. Tuya IoT Cloud API</strong> (India / Global)<br/>
+          <strong>3. Local Wi-Fi Direct</strong> (LAN Discovery)<br/>
+          <strong>4. Interactive Demo Sandbox</strong>
+        </p>
+        <div class="tip-box">
+          <strong>Tip:</strong> Find your User Code in DigiTap Android:<br/>
+          <em>Me &rarr; Settings &rarr; Account and Security &rarr; User Code</em>
+        </div>
+      </div>
+
+      <div class="card auth-panel">
+        <h2>Sign In with Email Address</h2>
+        <div class="form-row-2">
+          <div>
+            <label class="field-lbl" for="loginEmail">Email Address</label>
+            <input id="loginEmail" type="email" placeholder="you@example.com"/>
+          </div>
+          <div>
+            <label class="field-lbl" for="loginRegion">Region</label>
+            <select id="loginRegion"></select>
+          </div>
+        </div>
+        <div>
+          <label class="field-lbl" for="loginPassword">Password (optional for QR / Local LAN)</label>
+          <input id="loginPassword" type="password" placeholder="Enter password"/>
+        </div>
+        <button id="emailSignInBtn" class="btn-red">Sign In with Email &amp; Open DigiTap</button>
+        <div id="loginMsg" style="font-size:13px;font-weight:600;"></div>
+
+        <div style="font-size:12px;color:var(--text-muted);font-weight:600;margin-top:4px;">
+          Optional: Link Real Havells Lights Now (or later from Me / Home)
+        </div>
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" data-ltab="qr">QR Link (User Code)</button>
+          <button class="sub-tab-btn" data-ltab="cloud">Cloud API Keys</button>
+          <button class="sub-tab-btn" data-ltab="lan">Local Wi-Fi LAN</button>
+        </div>
+
+        <div id="ltab-qr" class="qr-wrap">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label class="field-lbl" for="loginUserCode">DigiTap User Code</label>
+            <input id="loginUserCode" placeholder="e.g. in1709xxxxxxxx"/>
+            <button id="genQrBtn" class="btn-blue">Generate Login QR Code</button>
+            <div id="qrStatus" style="font-size:12px;color:var(--text-sec);">
+              Scan the QR code in Havells DigiTap app (+ &rarr; Scan).
+            </div>
+          </div>
+          <div class="qr-box" id="qrPreviewBox">QR Preview</div>
+        </div>
+
+        <div id="ltab-cloud" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="form-row-2" style="grid-template-columns:1fr 1fr;">
+            <input id="cloudAccessId" placeholder="Tuya IoT Access ID"/>
+            <input id="cloudAccessSecret" type="password" placeholder="Tuya IoT Access Secret"/>
+          </div>
+          <button id="connectCloudBtn" class="btn-blue">Connect Tuya Cloud &amp; Import Lights</button>
+          <div style="font-size:12px;color:var(--text-sec);">
+            Uses Tuya Cloud OpenAPI (India: openapi.tuyain.com) to sync your lights &amp; Local Keys.
+          </div>
+        </div>
+
+        <div id="ltab-lan" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:13px;color:var(--text-sec);">
+            Sign in with your email above, then open <strong>Add Device</strong> to scan your Wi-Fi for Havells/Tuya bulbs.
+          </div>
+          <button id="lanSignInBtn" class="btn-sec">Sign In &amp; Open Wi-Fi Scanner</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED DESKTOP/MOBILE SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sb-brand">Havells DigiTap</div>
+      <div class="sb-sub">Smart Light Web App</div>
+      <button class="nav-btn active" data-page="home">&#127968;&nbsp; Home</button>
+      <button class="nav-btn" data-page="scene">&#9889;&nbsp; Scene</button>
+      <button class="nav-btn" data-page="add">&#10133;&nbsp; Add Device</button>
+      <button class="nav-btn" data-page="me">&#128100;&nbsp; Me</button>
+      <div id="sessionChip" class="session-chip"></div>
+    </aside>
+
+    <main class="main-area">
+      <!-- HOME PAGE -->
+      <section id="page-home">
+        <div class="page-header">
+          <div>
+            <h1>All Devices</h1>
+            <div id="homeSubtitle" class="page-sub"></div>
+          </div>
+          <div class="header-actions">
+            <button id="syncDevicesBtn" class="btn-sec">&#8635; Sync</button>
+            <button id="plusMenuBtn" class="plus-btn" title="Quick Actions">+</button>
+            <div id="plusMenu" class="plus-menu hidden">
+              <button id="pmAddDevice">&#128161; Add Device</button>
+              <button id="pmCreateScene">&#9889; Create Scene</button>
+              <button id="pmLinkQr">&#128247; Scan / Link Account</button>
+            </div>
+          </div>
+        </div>
+        <div id="roomBar" class="room-bar"></div>
+        <div id="deviceGrid" class="device-grid"></div>
+      </section>
+
+      <!-- SCENE PAGE -->
+      <section id="page-scene" class="hidden">
+        <div class="page-header">
+          <div>
+            <h1>Scenes &amp; Automation</h1>
+            <div class="page-sub">One-tap lighting moods and scheduled tasks</div>
+          </div>
+          <div class="header-actions">
+            <select id="sceneFilter" style="width:auto;">
+              <option value="all">Filter All</option>
+              <option value="enabled">Enabled Only</option>
+            </select>
+            <button id="createSceneBtn" class="btn-red">+ Create</button>
+          </div>
+        </div>
+        <div class="sub-tabs" style="margin-bottom:16px;">
+          <button class="sub-tab-btn active" data-stab="tap_to_run">Tap-to-Run</button>
+          <button class="sub-tab-btn" data-stab="automation">Automation</button>
+        </div>
+        <div id="sceneList" class="scene-list"></div>
+      </section>
+
+      <!-- ADD DEVICE PAGE -->
+      <section id="page-add" class="hidden">
+        <div class="page-header">
+          <div>
+            <h1>Add Device</h1>
+            <div class="page-sub">Discover Havells smart lights on Wi-Fi or add manually</div>
+          </div>
+          <button id="scanWifiBtn" class="btn-blue">&#128269; Scan Wi-Fi Network</button>
+        </div>
+        <div class="card radar-card">
+          <div id="radarCircle" class="radar-circle">
+            <div class="radar-sweep"></div>
+            <div class="radar-dot"></div>
+          </div>
+          <div style="flex:1;">
+            <h3 id="scanHeading" style="margin:0 0 6px;">Searching for nearby devices...</h3>
+            <p style="margin:0 0 10px;color:var(--text-sec);font-size:13px;">
+              Make sure your Havells smart light is powered on and connected to the same Wi-Fi (or in pairing mode).
+            </p>
+            <div id="scanResults" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+        <h3 style="margin:0 0 12px;">Add Manually</h3>
+        <div class="catalog-layout">
+          <div id="brandSidebar" class="card brand-sidebar"></div>
+          <div id="modelGrid" class="model-grid"></div>
+        </div>
+      </section>
+
+      <!-- ME / SETTINGS PAGE -->
+      <section id="page-me" class="hidden">
+        <div class="page-header">
+          <div>
+            <h1>Account &amp; Settings</h1>
+            <div class="page-sub">Manage your DigiTap profile, cloud link, and diagnostics</div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div style="width:52px;height:52px;border-radius:50%;background:#FDF0F1;display:flex;align-items:center;justify-content:center;font-size:24px;">&#128100;</div>
+            <div>
+              <div id="meEmail" style="font-size:17px;font-weight:700;"></div>
+              <div id="meRegionMode" style="font-size:12px;color:var(--text-sec);"></div>
+            </div>
+          </div>
+          <button id="openLinkModalBtn" class="btn-blue">&#128279; Link Real Havells Account</button>
+        </div>
+
+        <div class="card" style="padding:18px 20px;margin-bottom:16px;">
+          <h3 style="margin:0 0 10px;font-size:15px;">Account and Security</h3>
+          <div class="kv-row"><strong>Region</strong><span id="accRegion">India</span></div>
+          <div class="kv-row"><strong>Email Address</strong><span id="accEmail">Linked</span></div>
+          <div class="kv-row">
+            <strong>User Code</strong>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="accUserCode" style="color:var(--text-sec);">Not set</span>
+              <button id="editUserCodeBtn" class="btn-sec" style="padding:5px 10px;font-size:12px;">Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px 20px;margin-bottom:16px;">
+          <h3 style="margin:0 0 10px;font-size:15px;">Settings &amp; Service Center</h3>
+          <div class="kv-row">
+            <span>Touch Tone on Panel</span>
+            <label class="switch green"><input id="touchToneToggle" type="checkbox"/><span class="slider-pill"></span></label>
+          </div>
+          <div class="kv-row">
+            <span>Temperature Unit</span>
+            <select id="tempUnitSelect" style="width:90px;">
+              <option value="C">&deg;C</option>
+              <option value="F">&deg;F</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+            <button id="diagBtn" class="btn-sec">&#129658; Network Diagnosis</button>
+            <button id="clearCacheBtn" class="btn-sec">&#129529; Clear Cache</button>
+            <button id="alexaInfoBtn" class="btn-sec">&#128309; Alexa / Google Home</button>
+          </div>
+        </div>
+
+        <button id="logoutBtn" class="card" style="width:100%;padding:14px;color:var(--red);font-weight:700;font-size:15px;border-color:#F3D1D3;">
+          Log Out
+        </button>
+      </section>
+    </main>
+
+    <nav class="mobile-nav">
+      <button class="mnav-btn active" data-page="home">&#127968;<br/>Home</button>
+      <button class="mnav-btn" data-page="scene">&#9889;<br/>Scene</button>
+      <button class="mnav-btn" data-page="add">&#10133;<br/>Add</button>
+      <button class="mnav-btn" data-page="me">&#128100;<br/>Me</button>
+    </nav>
+  </div>
+
+  <!-- DARK LIGHT CONTROL STUDIO OVERLAY -->
+  <section id="studioOverlay" class="studio-overlay hidden">
+    <div class="studio-inner">
+      <div class="studio-top">
+        <button id="studioBackBtn" class="btn-studio">&lsaquo; Back</button>
+        <h2 id="studioTitle">Bedroom light 1</h2>
+        <button id="studioMoreBtn" class="btn-studio">&bull;&bull;&bull;</button>
+      </div>
+
+      <div class="studio-hero">
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;">Switch</div>
+          <label class="switch">
+            <input id="studioSwitch" type="checkbox"/>
+            <span class="slider-pill"></span>
+          </label>
+          <div id="studioMeta" style="font-size:12px;color:var(--studio-muted);margin-top:10px;line-height:1.5;"></div>
+        </div>
+        <div id="studioHeroBulb"></div>
+      </div>
+
+      <div class="studio-panel">
+        <!-- Tab 0: Adjust (Color / White) -->
+        <div id="studioTab-adjust" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="mode-seg">
+            <button id="segColorBtn">Color</button>
+            <button id="segWhiteBtn" class="active">White</button>
+          </div>
+          <div id="presetDots" class="preset-dots"></div>
+          <div class="pad-wrap" id="padWrap">
+            <canvas id="padCanvas"></canvas>
+          </div>
+          <div style="font-size:14px;font-weight:700;">Brightness</div>
+          <div id="brightBar" class="bright-bar">
+            <div id="brightFill" class="bright-fill" style="width:84%;"></div>
+            <div id="brightLabel" class="bright-label">&#9728;&nbsp;&nbsp; 84%</div>
+          </div>
+        </div>
+
+        <!-- Tab 1: Scene Presets -->
+        <div id="studioTab-scene" class="hidden">
+          <div style="font-size:15px;font-weight:700;margin-bottom:12px;">Lighting Scene Modes</div>
+          <div id="moodGrid" class="mood-grid"></div>
+        </div>
+
+        <!-- Tab 2: Music Rhythm -->
+        <div id="studioTab-music" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:15px;font-weight:700;">Dynamic Color Rhythm</div>
+          <div style="font-size:13px;color:var(--studio-muted);">
+            Cycles smooth ambient colors across your Havells RGB light automatically.
+          </div>
+          <button id="musicCycleBtn" class="btn-blue">&#9654; Start Ambient Color Cycle</button>
+        </div>
+
+        <!-- Tab 3: Timer -->
+        <div id="studioTab-timer" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:15px;font-weight:700;">Countdown Timer</div>
+          <div id="timerStatusLbl" style="color:var(--blue);font-weight:700;">Active Timer: 0s</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-studio" data-tsec="900">15 min</button>
+            <button class="btn-studio" data-tsec="1800">30 min</button>
+            <button class="btn-studio" data-tsec="3600">1 hour</button>
+            <button class="btn-studio" data-tsec="0">Cancel (0s)</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input id="customTimerMin" type="number" min="1" max="720" value="10" style="width:120px;"/>
+            <button id="applyTimerBtn" class="btn-blue">Set Minutes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-bottom">
+        <button class="active" data-stab="adjust">&#127968; Home</button>
+        <button data-stab="scene">&#127912; Scene</button>
+        <button data-stab="music">&#127925; Music</button>
+        <button data-stab="timer">&#9201; Timer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REUSABLE MODAL & TOAST -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
